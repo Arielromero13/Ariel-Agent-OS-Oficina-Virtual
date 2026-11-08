@@ -1,40 +1,63 @@
-# Ariel Agent OS: Oficina Virtual de Ingeniería
+# Ariel Agent OS — arquitectura híbrida (MVP)
 
-**Una oficina virtual gamificada, flexible y dirigida por Ariel.**
+> **Estado: diseño.** La versión anterior de la oficina virtual gamificada se conserva íntegramente en [`legado/`](legado/README.md). Su implementación previa **no es la arquitectura vigente**.
 
-Este repositorio define y construye una web app donde Ariel reúne agentes de IA para trabajos de ingeniería, los supervisa en una oficina interactiva y reutiliza perfiles, herramientas, scripts y aprendizajes de encargos anteriores.
+## Propósito
 
-La oficina se inspira en la cercanía visual de Habbo Hotel y Roblox: un espacio isométrico 2D o 2.5D con personajes y recursos originales. No es un dashboard convencional con avatares decorativos. Los escritorios, agentes, salas y expedientes representan actividad real del sistema.
+Oficina virtual de ingeniería asistida por IA, con Telegram como interfaz principal y un VPS como servidor. Evitamos comprar una mini PC para la fase inicial. No hay despliegue productivo todavía.
 
-## Cómo funciona
+## Arquitectura propuesta
 
-- El **Orquestador** entiende el encargo y reúne un equipo bajo demanda.
-- El **Oficial de RR. HH.** mantiene un catálogo de perfiles, capacidades, instrucciones, herramientas y scripts reutilizables.
-- Los agentes trabajan por tarea, con contexto acotado. El sistema busca en la memoria guardada solo los recursos pertinentes.
-- El **Orquestador** es la sesión nativa donde se abre el repositorio: Claude en Claude Code o ChatGPT en Codex. Actúa sobre la oficina mediante el servidor `oficina-mcp`.
-- Los **agentes de tarea** se ejecutan por API (Qwen, DeepSeek u otros proveedores compatibles). Si un proveedor se queda sin cuota, el Orquestador puede hacer un **relevo nativo**, que queda registrado como tal.
-- Ariel conserva las decisiones que requieren criterio, revisión o autorización humana.
+```text
+Telegram (usuario autorizado)
+    ↓
+Hermes Agent (gerente de IA, planificación y delegación)
+    ↓ API interna con permisos mínimos
+n8n (procedimientos estructurados, auditoría, aprobación)
+    ↓
+Python (COMTRADE, Fluke, gráficas, DOCX y verificaciones)
+    ↔ PostgreSQL / almacenamiento privado
+```
 
-## Repositorio técnico de referencia
+- **Hermes:** recibe mensajes, comprende pedidos y elige habilidades y herramientas.
+- **n8n:** valida entradas, mantiene estados de trabajos y ejecuta flujos aprobados.
+- **Python:** cálculo técnico reproducible y generación de entregables.
+- **PostgreSQL:** metadatos, trabajos y trazabilidad; no almacenar secretos en Git.
+- **VPS:** Linux + Docker Compose, backups y monitorización; dimensionamiento pendiente.
+- **Telegram:** interfaz principal, sin web app propia en el MVP. Los paneles de administración solo por acceso privado.
 
-[Ariel_OS_v1.0](https://github.com/Arielromero13/Ariel_OS_v1.0) contiene trabajo aprovechable: roles, flujos de ingeniería, estructuras de datos, conectores y un prototipo React. Se consulta como referencia técnica. La oficina gamificada y los equipos flexibles definidos aquí guían el nuevo producto; los contratos y roles previos son materiales reutilizables, no una filosofía rígida ni formularios obligatorios.
+## Primer caso de uso
 
-## Documentos del proyecto
+1. Recibir un ZIP de registros de calidad de energía de **prueba o autorizados**.
+2. Crear un identificador y registrar hashes de archivos.
+3. Hermes planifica el análisis y elige una habilidad aprobada.
+4. n8n ejecuta scripts Python versionados; generan métricas, gráficas y evidencias.
+5. Hermes interpreta solamente resultados sustentados; revisión independiente de consistencia.
+6. Generar DOCX con plantilla autorizada, encabezados, tablas, gráficas y TOC nativo.
+7. Entregar borrador en Telegram, solicitar aprobación y archivar la versión validada.
 
-- [Filosofía del producto](docs/00-product-philosophy.md)
-- [Experiencia de la oficina](docs/01-office-experience.md)
-- [Agentes y memoria selectiva](docs/02-agents-and-memory.md)
-- [Selección de modelos](docs/03-model-routing.md)
-- [Alcance del MVP](docs/04-mvp-scope.md)
-- [Ciclo de trabajo](docs/05-operating-loop.md)
-- [Repositorio técnico de referencia](docs/06-source-reference.md)
-- [Arquitectura](docs/07-arquitectura.md)
-- [Tramo 1](docs/08-tramo-1.md)
-- [Tramo 2: conversación, archivos y gasto](docs/11-tramo-2.md)
-- [Tramos futuros](docs/09-tramos-futuros.md)
-- [Despliegue](docs/10-despliegue.md)
-- [Diseño de referencia](docs/design/README.md)
+## Restricciones del MVP
 
-## Prioridad de implementación
+- No almacenar ni transmitir datos corporativos/confidenciales sin autorización expresa.
+- Aislar ejecución de scripts; Hermes sin privilegios de root ni socket Docker.
+- Lista de usuarios permitidos de Telegram; acciones sensibles sujetas a aprobación.
+- Restringir la API Hermes↔n8n y evitar publicar n8n, SSH o PostgreSQL en Internet.
+- Separar secretos y datos del repositorio público; respaldos fuera del VPS.
+- Limitar agentes concurrentes, gastos por API y reintentos.
+- No desplegar LLM grandes localmente en el VPS.
 
-Primero debe funcionar el ciclo esencial: recibir un encargo, formar un equipo, ejecutar y revisar el trabajo, mostrar el avance en la oficina y guardar los recursos que valga la pena reutilizar. La estética debe ayudar a entender y dirigir ese trabajo.
+## Siguientes hitos
+
+1. Documentar decisiones y seleccionar VPS según RAM, vCPU, disco, backups y costo real.
+2. Servidor seguro con Docker y acceso administrativo privado.
+3. Hermes conectado a Telegram con controles de autorización.
+4. n8n y API interna; seguimiento de trabajos y aprobaciones.
+5. Primer informe DOCX reproducible con datos de prueba.
+
+## Documentación viva
+
+El **libro Ariel Agent OS en Notion** contiene la visión, decisiones, arquitectura, costos y planificación. GitHub conserva exclusivamente código, scripts, pruebas y documentación técnica versionada.
+
+## Historial anterior
+
+[`legado/`](legado/README.md) contiene una copia completa del árbol anterior (web app gamificada, documentos, aplicaciones y configuraciones). Se preservó como referencia histórica, sin afirmar que sus dependencias o despliegues siguen vigentes. El historial Git también permanece disponible.
